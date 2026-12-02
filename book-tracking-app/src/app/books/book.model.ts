@@ -1,8 +1,12 @@
-export class Book {
-  constructor(
-    public id: string,
-    public title: string,
-    public author: string,
-    public status: string
-  ) {}
+export interface AuthorReference {
+  _id: string;
+  name: string;
+  email?: string;
+}
+
+export interface Book {
+  id: string;
+  title: string;
+  description?: string;
+  author?: string | AuthorReference;
 }

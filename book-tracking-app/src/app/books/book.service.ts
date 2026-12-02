@@ -1,7 +1,8 @@
 import { Injectable, EventEmitter } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, Subject, catchError, tap, throwError } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Book } from './book.model';
-import { Subject } from 'rxjs';
-import { HttpClient } from '@angular/common/http';
 
 @Injectable({ providedIn: 'root' })
 export class BookService {
@@ -10,40 +11,68 @@ export class BookService {
   bookListChangedEvent = new Subject<Book[]>();
 
   private books: Book[] = [];
-  maxBookId = 0;
+  errorEvent = new Subject<string>();
 
-  private apiUrl = 'http://localhost:3000/api/books';
+  private readonly apiUrl = `${environment.apiUrl}/books`;
 
   constructor(private http: HttpClient) {}
 
-  getBooks(): void {
-    this.http.get<Book[]>(this.apiUrl).subscribe(books => {
-      this.books = books ?? [];
-      this.maxBookId = this.getMaxId();
-      this.bookListChangedEvent.next(this.books.slice());
-    });
+  getBooks(): Observable<Book[]> {
+    return this.http.get<Book[]>(this.apiUrl).pipe(
+      tap(books => {
+        this.books = books ?? [];
+        this.bookListChangedEvent.next(this.books.slice());
+      }),
+      catchError(error => this.handleError(error, 'No se pudieron cargar los libros.'))
+    );
   }
 
-  storeBooks(): void {
-    this.http.put(this.apiUrl, this.books).subscribe(() => {
-      this.bookListChangedEvent.next(this.books.slice());
-    });
+  addBook(book: Omit<Book, 'id'>): Observable<Book> {
+    return this.http.post<Book>(this.apiUrl, this.toPayload(book)).pipe(
+      tap(createdBook => {
+        this.books.push(createdBook);
+        this.bookListChangedEvent.next(this.books.slice());
+      }),
+      catchError(error => this.handleError(error, 'No se pudo crear el libro.'))
+    );
   }
 
-  addBook(book: Book): void {
-    this.maxBookId++;
-    book.id = this.maxBookId.toString();
-    this.books.push(book);
-    this.storeBooks();
+  updateBook(book: Book): Observable<Book> {
+    return this.http.put<Book>(`${this.apiUrl}/${encodeURIComponent(book.id)}`, this.toPayload(book)).pipe(
+      tap(updatedBook => {
+        const index = this.books.findIndex(item => item.id === updatedBook.id);
+        if (index !== -1) {
+          this.books[index] = updatedBook;
+          this.bookListChangedEvent.next(this.books.slice());
+        }
+      }),
+      catchError(error => this.handleError(error, 'No se pudo actualizar el libro.'))
+    );
   }
 
-  deleteBook(book: Book): void {
-    this.books.splice(this.books.indexOf(book), 1);
-    this.storeBooks();
+  deleteBook(book: Book | string): Observable<void> {
+    const id = typeof book === 'string' ? book : book.id;
+
+    return this.http.delete<void>(`${this.apiUrl}/${encodeURIComponent(id)}`).pipe(
+      tap(() => {
+        this.books = this.books.filter(item => item.id !== id);
+        this.bookListChangedEvent.next(this.books.slice());
+      }),
+      catchError(error => this.handleError(error, 'No se pudo eliminar el libro.'))
+    );
   }
 
-  getMaxId(): number {
-    return this.books.reduce((max, b) =>
-      Number(b.id) > max ? Number(b.id) : max, 0);
+  private toPayload(book: Partial<Book>) {
+    return {
+      title: book.title,
+      description: book.description,
+      author: typeof book.author === 'string' ? book.author : book.author?._id
+    };
+  }
+
+  private handleError(error: HttpErrorResponse, message: string): Observable<never> {
+    console.error(error);
+    this.errorEvent.next(message);
+    return throwError(() => error);
   }
 }

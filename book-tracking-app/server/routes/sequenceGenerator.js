@@ -1,49 +1,24 @@
 const Sequence = require('../models/sequence');
 
-let maxBookId;
-let maxAuthorId;
-let maxMessageId;
-let sequenceId = null;
+SequenceGenerator.prototype.nextId = async function (collection) {
+  const fields = {
+    books: 'maxBookId',
+    authors: 'maxAuthorId',
+    messages: 'maxMessageId'
+  };
+  const field = fields[collection];
+  if (!field) throw new Error(`Unknown sequence collection: ${collection}`);
 
-function SequenceGenerator() {
-  Sequence.findOne().exec((err, seq) => {
-    if (err) {
-      console.log(err);
-      return;
-    }
-    sequenceId = seq._id;
-    maxBookId = seq.maxBookId;
-    maxAuthorId = seq.maxAuthorId;
-    maxMessageId = seq.maxMessageId;
-  });
-}
+  const sequence = await Sequence.findOneAndUpdate(
+    {},
+    {
+      $inc: { [field]: 1 },
+      $setOnInsert: { maxBookId: 0, maxAuthorId: 0, maxMessageId: 0 }
+    },
+    { new: true, upsert: true }
+  );
 
-SequenceGenerator.prototype.nextId = function (collection) {
-  let updateObject = {};
-  let nextId;
-
-  switch (collection) {
-    case 'books':
-      maxBookId++;
-      updateObject = { maxBookId };
-      nextId = maxBookId;
-      break;
-    case 'authors':
-      maxAuthorId++;
-      updateObject = { maxAuthorId };
-      nextId = maxAuthorId;
-      break;
-    case 'messages':
-      maxMessageId++;
-      updateObject = { maxMessageId };
-      nextId = maxMessageId;
-      break;
-    default:
-      return -1;
-  }
-
-  Sequence.updateOne({ _id: sequenceId }, { $set: updateObject }).exec();
-  return nextId;
+  return sequence[field];
 };
 
 module.exports = new SequenceGenerator();

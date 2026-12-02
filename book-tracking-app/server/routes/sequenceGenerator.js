@@ -1,5 +1,7 @@
 const Sequence = require('../models/sequence');
 
+function SequenceGenerator() {}
+
 SequenceGenerator.prototype.nextId = async function (collection) {
   const fields = {
     books: 'maxBookId',

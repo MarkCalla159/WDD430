@@ -9,17 +9,19 @@ router.get('/', (req, res) => {
   });
 });
 
-router.post('/', (req, res) => {
-  const id = sequenceGenerator.nextId('messages');
-
-  const message = new Message({
-    id: id.toString(),
-    subject: req.body.subject,
-    text: req.body.text,
-    sender: req.body.sender
-  });
-
-  message.save().then(created => res.status(201).json(created));
+router.post('/', async (req, res, next) => {
+  try {
+    const id = await sequenceGenerator.nextId('messages');
+    const message = await Message.create({
+      id: id.toString(),
+      subject: req.body.subject,
+      text: req.body.text,
+      sender: req.body.sender
+    });
+    res.status(201).json(message);
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.delete('/:id', (req, res) => {

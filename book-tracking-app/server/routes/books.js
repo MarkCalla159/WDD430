@@ -3,43 +3,57 @@ const router = express.Router();
 const Book = require('../models/book');
 const sequenceGenerator = require('./sequenceGenerator');
 
-router.get('/', (req, res) => {
-  Book.find().populate('author').then(books => {
+router.get('/', async (req, res, next) => {
+  try {
+    const books = await Book.find().populate('author').sort({ id: 1 });
     res.status(200).json(books);
-  });
+  } catch (error) {
+    next(error);
+  }
 });
 
-router.post('/', (req, res) => {
-  const id = sequenceGenerator.nextId('books');
-
-  const book = new Book({
-    id: id.toString(),
-    title: req.body.title,
-    description: req.body.description,
-    author: req.body.author
-  });
-
-  book.save().then(created => {
-    res.status(201).json(created);
-  });
-});
-
-router.put('/:id', (req, res) => {
-  Book.findOne({ id: req.params.id }).then(book => {
-    book.title = req.body.title;
-    book.description = req.body.description;
-    book.author = req.body.author;
-
-    Book.updateOne({ id: req.params.id }, book).then(() => {
-      res.status(204).json();
+router.post('/', async (req, res, next) => {
+  try {
+    const { title, description, author } = req.body;
+    if (!title || !title.trim()) {
+      return res.status(400).json({ message: 'The title field is required.' });
+    }
+    const book = await Book.create({
+      id: String(await sequenceGenerator.nextId('books')),
+      title: title.trim(), description, author: author || undefined
     });
-  });
+    res.status(201).json(await book.populate('author'));
+  } catch (error) {
+    next(error);
+  }
 });
 
-router.delete('/:id', (req, res) => {
-  Book.deleteOne({ id: req.params.id }).then(() => {
-    res.status(204).json();
-  });
+router.put('/:id', async (req, res, next) => {
+  try {
+    const { title, description, author } = req.body;
+    if (!title || !title.trim()) {
+      return res.status(400).json({ message: 'The title field is required.' });
+    }
+    const book = await Book.findOneAndUpdate(
+      { id: req.params.id },
+      { title: title.trim(), description, author: author || undefined },
+      { new: true, runValidators: true }
+    ).populate('author');
+    if (!book) return res.status(404).json({ message: 'Book not found.' });
+    res.status(200).json(book);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const book = await Book.findOneAndDelete({ id: req.params.id });
+    if (!book) return res.status(404).json({ message: 'Book not found.' });
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
 });
 
 module.exports = router;

@@ -4,8 +4,20 @@
   </div>
 
   <div class="panel-body">
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="books.length === 0">
+      No books available.
+    </div>
+
     <div *ngFor="let book of books">
-      <strong>{{ book.title }}</strong> – {{ book.author }}
+      <strong>{{ book.title }}</strong>
+      <span *ngIf="book.description"> – {{ book.description }}</span>
+      <button type="button" class="btn btn-danger btn-sm pull-right" (click)="deleteBook(book)">
+        Delete
+      </button>
     </div>
   </div>
 </div>

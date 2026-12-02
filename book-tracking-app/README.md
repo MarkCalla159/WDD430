@@ -1,59 +1,58 @@
-# BookTrackingApp
+# Book Tracking App
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.17.
+Angular 19 frontend with an Express, MongoDB and Mongoose API.
 
-## Development server
+## Local requirements
 
-To start a local development server, run:
+- Node.js 20 or newer
+- MongoDB running locally, or a MongoDB Atlas connection string
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Install
 
 ```bash
-ng generate component component-name
+npm install
+cp .env.example .env
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Do not commit `.env`; it may contain database credentials.
+
+## Run locally
+
+Start the API:
 
 ```bash
-ng generate --help
+npm run start:api
 ```
 
-## Building
-
-To build the project run:
+Start Angular in another terminal:
 
 ```bash
-ng build
+npm start
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Open `http://localhost:4200`.
 
-## Running unit tests
+The development build uses `http://localhost:3000/api`. The production environment uses `/api`, which works when the API and Angular build are served from the same host. If Angular is deployed separately, change `src/environments/environment.ts` to the public HTTPS API URL before building.
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+## API routes
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/api/books` | List books |
+| POST | `/api/books` | Create a book |
+| PUT | `/api/books/:id` | Update one book |
+| DELETE | `/api/books/:id` | Delete one book |
+
+Example request:
 
 ```bash
-ng test
+curl -X POST http://localhost:3000/api/books \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Clean Code","description":"Software craftsmanship"}'
 ```
 
-## Running end-to-end tests
+## Production demonstration
 
-For end-to-end (e2e) testing, run:
+For a public portfolio demo, deploy the Express API to a Node-compatible host, use MongoDB Atlas for the database, configure `MONGODB_URI`, `CLIENT_ORIGIN`, and `PORT` as server environment variables, then build Angular with the public API URL. Never expose MongoDB credentials in Angular environment files.
 
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Before publishing, verify the four book routes, CORS, the Atlas IP access list, and the frontend production URL.

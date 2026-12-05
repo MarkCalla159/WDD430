@@ -2,21 +2,32 @@ const Sequence = require('../models/sequence');
 
 function SequenceGenerator() {}
 
+const SEQUENCE_FIELDS = {
+  books: 'maxBookId',
+  authors: 'maxAuthorId',
+  messages: 'maxMessageId'
+};
+
+const ALL_SEQUENCE_FIELDS = Object.values(SEQUENCE_FIELDS);
+
 SequenceGenerator.prototype.nextId = async function (collection) {
-  const fields = {
-    books: 'maxBookId',
-    authors: 'maxAuthorId',
-    messages: 'maxMessageId'
-  };
-  const field = fields[collection];
+  const field = SEQUENCE_FIELDS[collection];
   if (!field) throw new Error(`Unknown sequence collection: ${collection}`);
 
   const sequence = await Sequence.findOneAndUpdate(
     {},
-    {
-      $inc: { [field]: 1 },
-      $setOnInsert: { maxBookId: 0, maxAuthorId: 0, maxMessageId: 0 }
-    },
+    [
+      {
+        $set: Object.fromEntries(
+          ALL_SEQUENCE_FIELDS.map(sequenceField => [
+            sequenceField,
+            sequenceField === field
+              ? { $add: [{ $ifNull: [`$${sequenceField}`, 0] }, 1] }
+              : { $ifNull: [`$${sequenceField}`, 0] }
+          ])
+        )
+      }
+    ],
     { new: true, upsert: true }
   );
 
